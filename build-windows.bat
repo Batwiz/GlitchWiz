@@ -22,8 +22,8 @@ if not exist "extern\JUCE\CMakeLists.txt" (
     )
 )
 
-echo [INFO] Configuring Visual Studio 2022 x64 project...
-cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+echo [INFO] Configuring Visual Studio x64 project...
+cmake -B build -A x64 -DCMAKE_BUILD_TYPE=Release
 if errorlevel 1 (
     echo [ERROR] CMake configure failed. Ensure Visual Studio 2022 with Desktop C++ workload is installed.
     pause
