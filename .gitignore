@@ -1,0 +1,9 @@
+build/
+extern/JUCE/
+.vs/
+out/
+*.user
+*.suo
+*.log
+*.zip
+.DS_Store

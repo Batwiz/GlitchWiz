@@ -1,0 +1,68 @@
+name: Build GlitchWiz (Windows x64 VST3)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache JUCE 9.0.7
+        uses: actions/cache@v4
+        with:
+          path: extern/JUCE
+          key: juce-9.0.7
+
+      - name: Fetch JUCE 9.0.7 (if not cached)
+        run: |
+          if (!(Test-Path "extern/JUCE/CMakeLists.txt")) {
+            New-Item -ItemType Directory -Force -Path "extern" | Out-Null
+            git clone --depth 1 --branch 9.0.7 https://github.com/juce-framework/JUCE.git extern/JUCE
+          }
+
+      - name: Configure CMake (Visual Studio 2022 x64)
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3, Standalone EXE & Tests
+        run: |
+          cmake --build build --config Release --target GlitchWiz_VST3 GlitchWiz_Standalone GlitchWizTests --parallel
+
+      - name: Run Unit Tests
+        run: |
+          ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package Windows x64 Release
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist/VST3" | Out-Null
+          New-Item -ItemType Directory -Force -Path "dist/Standalone" | Out-Null
+          Copy-Item -Recurse -Force "build/GlitchWiz_artefacts/Release/VST3/GlitchWiz.vst3" "dist/VST3/"
+          Copy-Item -Force "build/GlitchWiz_artefacts/Release/Standalone/GlitchWiz.exe" "dist/Standalone/"
+          Copy-Item -Force "README.md" "dist/"
+          @"
+          GlitchWiz - Windows x64 Installation
+          ====================================
+          1. Copy 'VST3\GlitchWiz.vst3' to:
+             C:\Program Files\Common Files\VST3\
+          2. Rescan plugins in your DAW (FL Studio, Ableton Live, Reaper, Cubase, Bitwig, Studio One).
+          3. Or run 'Standalone\GlitchWiz.exe' directly without a DAW.
+          "@ | Set-Content -Encoding UTF8 "dist/INSTALL-WINDOWS.txt"
+          Compress-Archive -Path "dist/*" -DestinationPath "GlitchWiz-Windows-x64.zip" -Force
+
+      - name: Upload GlitchWiz-Windows-x64.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlitchWiz-Windows-x64
+          path: GlitchWiz-Windows-x64.zip
+          retention-days: 90
